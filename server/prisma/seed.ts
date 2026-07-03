@@ -64,6 +64,19 @@ async function main() {
   const tickerCount = await prisma.ticker.count();
   const userCount = await prisma.user.count();
 
+  // Demo holdings so sell/match flows work out of the box
+  const aapl = TICKERS.find((t) => t.symbol === 'AAPL')!;
+  await prisma.holding.upsert({
+    where: { userId_symbol: { userId: demoUser.id, symbol: 'AAPL' } },
+    update: {},
+    create: {
+      userId: demoUser.id,
+      symbol: 'AAPL',
+      quantity: 100,
+      avgPrice: aapl.lastPrice,
+    },
+  });
+
   console.log(`Seeded ${tickerCount} tickers and ${userCount} user(s).`);
 }
 

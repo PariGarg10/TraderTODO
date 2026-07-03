@@ -85,6 +85,16 @@ export class OrderBook {
     return undefined;
   }
 
+  /** Re-insert a partially filled or open resting order (startup recovery). */
+  restoreOrder(order: BookOrder): void {
+    if (remainingQuantity(order) <= 0) return;
+    if (order.side === 'BUY') {
+      this.buys.insert({ ...order });
+    } else {
+      this.sells.insert({ ...order });
+    }
+  }
+
   getSnapshot(depth = 5): OrderBookSnapshot {
     const bidOrders = this.buys
       .toArray()
