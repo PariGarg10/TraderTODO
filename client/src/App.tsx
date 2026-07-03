@@ -1,10 +1,23 @@
+import { useState } from 'react';
+import { getToken, setToken } from './api';
+import { AuthPage } from './pages/AuthPage';
+import { DashboardPage } from './pages/DashboardPage';
+import type { User } from './types';
+
 export default function App() {
-  return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold text-emerald-400">TradePulse</h1>
-        <p className="text-slate-400 mt-2">TraderTODO — Real-time stock trading simulator</p>
-      </div>
-    </div>
-  );
+  const [user, setUser] = useState<User | null>(() => {
+    if (getToken()) return { id: '', email: '', cashBalance: 0 };
+    return null;
+  });
+
+  function handleLogout() {
+    setToken(null);
+    setUser(null);
+  }
+
+  if (!getToken()) {
+    return <AuthPage onAuth={(u) => setUser(u)} />;
+  }
+
+  return <DashboardPage user={user ?? { id: '', email: '…', cashBalance: 0 }} onLogout={handleLogout} />;
 }
