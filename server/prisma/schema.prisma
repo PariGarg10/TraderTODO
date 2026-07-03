@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  cashBalance  Decimal   @default(100000) @db.Decimal(18, 4)
+  createdAt    DateTime  @default(now())
+  orders       Order[]
+  holdings     Holding[]
+}
+
+model Ticker {
+  symbol    String  @id
+  name      String
+  lastPrice Decimal @db.Decimal(18, 4)
+  orders    Order[]
+  holdings  Holding[]
+}
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  LIMIT
+  MARKET
+}
+
+enum OrderStatus {
+  OPEN
+  PARTIALLY_FILLED
+  FILLED
+  CANCELLED
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  userId         String
+  symbol         String
+  side           OrderSide
+  type           OrderType
+  price          Decimal?    @db.Decimal(18, 4)
+  quantity       Int
+  filledQuantity Int         @default(0)
+  status         OrderStatus @default(OPEN)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticker Ticker @relation(fields: [symbol], references: [symbol])
+
+  buyTrades  Trade[] @relation("BuyOrder")
+  sellTrades Trade[] @relation("SellOrder")
+
+  @@index([userId])
+  @@index([symbol, status])
+}
+
+model Trade {
+  id          String   @id @default(cuid())
+  buyOrderId  String
+  sellOrderId String
+  symbol      String
+  price       Decimal  @db.Decimal(18, 4)
+  quantity    Int
+  executedAt  DateTime @default(now())
+
+  buyOrder  Order @relation("BuyOrder", fields: [buyOrderId], references: [id])
+  sellOrder Order @relation("SellOrder", fields: [sellOrderId], references: [id])
+
+  @@index([symbol, executedAt])
+}
+
+model Holding {
+  id       String  @id @default(cuid())
+  userId   String
+  symbol   String
+  quantity Int
+  avgPrice Decimal @db.Decimal(18, 4)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticker Ticker @relation(fields: [symbol], references: [symbol])
+
+  @@unique([userId, symbol])
+  @@index([userId])
+}
